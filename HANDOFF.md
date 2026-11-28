@@ -207,6 +207,9 @@ Cloudflare Pages 환경변수 (Settings → Variables and Secrets → Production
 - 자동 광고는 원래 꺼져 있음 (운영자 확인). 이 사이트는 광고 단위도 없어 광고가 나간 적이 없으므로, 무효 트래픽은 같은 애드센스 계정의 **티스토리 블로그 2곳**에서 나왔을 가능성이 큼. 다만 제한은 **계정 전체**에 걸리므로 이 사이트에도 영향.
 - 운영자 할 일: 티스토리 방문·클릭 통계에서 이상한 급증 확인, 무효 트래픽 제한이 풀린 뒤 이 사이트 **검토 요청**.
 - 무효 트래픽 예방: 본인·지인 광고 클릭 금지, 실제 사이트 반복 새로고침 금지. **Claude는 배포 확인을 curl(HTML만)로 하고 실제 사이트를 브라우저로 열지 않음.**
+- 로컬 미리보기(`scripts/preview-server.js`)는 HTML에서 애드센스 코드를 **빼고** 보여줌 (2026-11-28). 자동 테스트가 게시자 ID 코드를 반복해서 불러오지 않게. 테스트용 복사본을 따로 만들 때도 애드센스 코드를 뺄 것.
+- 2026-11-28 현황: 사이트 재심사 **"가치가 별로 없는 콘텐츠"로 또 거절**. 계정 무효 트래픽 제한은 **시작일이 11-24로 갱신**됨(보고서상 클릭 유입은 티스토리에만 있었음 → 원인은 티스토리 쪽으로 판단). 운영자가 **당분간 애드센스를 끄기로** 함. 사이트의 애드센스 코드는 나중 재심사를 위해 그대로 둠.
+- 다음에 할 때: 제한이 풀린 뒤 ① 웹게임 전용 **H5 게임 광고**(Ad Placement API, 별도 신청) 검토 ② 일반 애드센스는 글을 1~2달 쌓고 방문자가 생긴 뒤 재신청. 카카오 애드핏은 계정이 있지만 수익이 거의 없어 제외.
 
 **승인 후 광고 켜는 방법**
 1. 애드센스 → 광고 → 광고 단위 기준 → **디스플레이 광고** 만들기 → 광고 단위 ID(숫자) 복사
@@ -255,7 +258,7 @@ Cloudflare Pages 환경변수 (Settings → Variables and Secrets → Production
   - `functions/`가 `api/*.js`를 그대로 감싸서 Cloudflare에서도 같은 코드가 돌아감 (Wrangler 로컬 테스트 통과: 페이지 6개, `/api/scores`, `/api/mcp`)
   - `vercel.json` cleanUrls + 모든 링크·canonical·사이트맵을 `.html` 없는 주소(`/guide`, `/about` …)로 통일. Cloudflare는 `/guide.html`을 `/guide`로 308 리다이렉트
   - 안내서: `CLOUDFLARE-MIGRATION.md` (대시보드 클릭 순서, 되돌리는 법)
-- 진행: ② Cloudflare Pages 프로젝트 `homerun-race` 생성·환경변수 2개 ✅ (처음에 Worker로 잘못 만들어져 실패 → Pages로 다시 만듦) → ③ `https://homerun-race.pages.dev` 확인 ✅ (페이지·랭킹 5종이 Vercel과 동일, MCP 정상) → ④ 가비아 네임서버를 Cloudflare(`magnolia`, `weston`)로 변경 ✅ → ⑤ Pages에 `homerunracegame.com`·`www` 연결 ✅ (DNS: 둘 다 CNAME → `homerun-race.pages.dev`, Proxied. Pages에서 Verifying이 한동안 떠 있다가 기다리니 Active) → ⑥ 실제 주소 점검 ✅ (페이지·랭킹·MCP·ads.txt·robots.txt, 인증서 Google Trust Services) → ⑦ Vercel 도메인은 **11월 17일 이후 제거** (아래 주의)
+- 진행: ② Cloudflare Pages 프로젝트 `homerun-race` 생성·환경변수 2개 ✅ (처음에 Worker로 잘못 만들어져 실패 → Pages로 다시 만듦) → ③ `https://homerun-race.pages.dev` 확인 ✅ (페이지·랭킹 5종이 Vercel과 동일, MCP 정상) → ④ 가비아 네임서버를 Cloudflare(`magnolia`, `weston`)로 변경 ✅ → ⑤ Pages에 `homerunracegame.com`·`www` 연결 ✅ (DNS: 둘 다 CNAME → `homerun-race.pages.dev`, Proxied. Pages에서 Verifying이 한동안 떠 있다가 기다리니 Active) → ⑥ 실제 주소 점검 ✅ (페이지·랭킹·MCP·ads.txt·robots.txt, 인증서 Google Trust Services) → ⑦ Vercel 도메인 제거 ✅ (2026-11-28, KT DNS까지 Cloudflare로 바뀐 것 확인 후)
 - ⚠️ **네임서버를 바꾼 뒤 최대 이틀은 예전 주소로 가는 사람이 있음.** `.com`의 네임서버 정보 유효기간이 48시간이라, KT DNS(168.126.63.1) 등은 그동안 가비아 네임서버(아직 A 216.150.1.1 = Vercel)에 물어봄. 11-15에 Vercel에서 도메인을 바로 뺐더니 KT 사용자에게 `404 DEPLOYMENT_NOT_FOUND`가 남 → Vercel에 두 도메인을 **리디렉션 없이 Production으로** 다시 추가해서 해결("Invalid Configuration" 표시는 무시). 지금은 Vercel·Cloudflare 양쪽에서 같은 코드·같은 DB로 서비스됨.
 - 11월 17일 이후: `dig +short A homerunracegame.com @168.126.63.1`이 Cloudflare 주소(104.21.x / 172.67.x)를 돌려주면 Vercel에서 도메인 제거 → 일주일 뒤 Vercel 프로젝트 삭제
 - 🔙 **되돌리기용: 이사 전 가비아 DNS (네임서버 ns.gabia.co.kr, 2026-11-05 설정)**
@@ -315,7 +318,8 @@ node scripts/preview-server.js
 - [ ] 애드센스 승인 후 광고 단위 ID 넣기 (6번)
 - [ ] 애드센스 ads.txt 상태가 "승인됨"으로 바뀌는지 확인
 - [x] Cloudflare 이사 (2026-11-15 완료)
-- [ ] **11월 17일 이후** KT DNS가 Cloudflare를 가리키는지 확인하고 Vercel 도메인 제거 (9번), 일주일 뒤 Vercel 프로젝트 삭제
+- [x] Vercel 도메인 제거 (2026-11-28)
+- [ ] 12월 5일쯤 문제없으면 Vercel 프로젝트 삭제
 - [ ] Cloudflare 계정 로그인 메일이 개인 메일인지 확인 (0번 점검표)
 - [x] GitHub 이슈 #1~#5: 모두 닫힘 (2026-11-07 확인)
 - [ ] (선택) AI 채팅 잔여물 정리: Vercel `OPENROUTER_API_KEY`, Supabase `chat_usage` (5번)

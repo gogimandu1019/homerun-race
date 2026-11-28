@@ -7,6 +7,7 @@ const API = 'https://homerunracegame.com';
 const TYPES = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.txt':'text/plain; charset=utf-8', '.json':'application/json', '.xml':'application/xml', '.jpg':'image/jpeg', '.png':'image/png', '.svg':'image/svg+xml' };
 
 const deny = (res, code) => { res.writeHead(code); res.end(); };
+const ADSENSE_TAG = /<script[^>]*pagead2\.googlesyndication\.com[^>]*>\s*<\/script>\s*/g;
 
 http.createServer((req, res) => {
   let u, rel;
@@ -30,6 +31,9 @@ http.createServer((req, res) => {
   const file = !path.extname(f) && fs.existsSync(f + '.html') ? f + '.html' : f;
   fs.readFile(file, (e, d) => {
     if (e) { res.writeHead(404); return res.end('not found'); }
+    // 미리보기·자동 테스트가 게시자 ID가 든 애드센스 코드를 불러오지 않도록 HTML에서 빼고 보여줌
+    // (무효 트래픽 의심을 피하려고. 실제 사이트의 HTML은 그대로)
+    if (path.extname(file) === '.html') d = d.toString('utf8').replace(ADSENSE_TAG, '<!-- 미리보기: 애드센스 코드 제외 -->\n');
     res.writeHead(200, {'content-type': TYPES[path.extname(file)] || 'application/octet-stream'}); res.end(d);
   });
 }).listen(PORT, HOST, () => console.log(`preview on http://localhost:${PORT}`));
